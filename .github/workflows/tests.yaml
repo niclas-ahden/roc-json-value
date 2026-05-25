@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# this cancels workflows currently in progress if you start a new one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    runs-on: ubuntu-latest
+    name: Run Roc tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Roc
+        uses: hasnep/setup-roc@main
+        with:
+          roc-version: nightly
+          testing: "true"
+
+      - name: Check the Roc version
+        run: roc --version
+
+      # `roc test` only walks inline `expect` blocks; the integration test
+      # (`tests/test_json_test_suite.roc`) needs `roc dev`. `tests.sh`
+      # invokes both in sequence.
+      - name: Run test suite
+        run: ./tests.sh
+
+      - name: Verify docs build
+        run: roc docs package/main.roc
